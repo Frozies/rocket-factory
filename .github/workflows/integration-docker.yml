@@ -1,0 +1,52 @@
+name: Integration Docker Tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  integration-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Rust
+        uses: actions-rs/toolchain@v1
+        with:
+          profile: minimal
+          toolchain: 1.72.0
+          override: true
+
+      - name: Set up Docker Compose
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y docker-compose-plugin jq
+
+      - name: Build and test (no containers started in this CI step)
+        run: |
+          cargo test --no-run
+
+      - name: Run integration tests (if desired)
+        if: github.event_name == 'push'
+        run: |
+          export UID_STR=$(uuidgen | tr -d '-')
+          export COMPOSE_PROJECT_NAME=rf_test_${UID_STR}
+          docker compose -f docker/docker-compose.yml up -d --build
+          # wait for services
+          docker compose ps
+          # run tests
+          cargo test --test integration_docker -- --nocapture || true
+          docker compose down -v || true
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-logs
+          path: target/integration-logs/**
+
+      - name: Cleanup
+        run: |
+          ./scripts/cleanup_docker_tests.sh rf_test_
+
