@@ -1,6 +1,3 @@
-use rocket::fairing::AdHoc;
-use rocket::{Build, Rocket};
-use rocket::figment::providers::Serialized;
 use rocket::Config;
 
 use rocket_forge::api::{generator_routes, GeneratorConfig, health};
