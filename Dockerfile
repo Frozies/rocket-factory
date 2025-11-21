@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile for Rocket 0.5 + SQLx (Postgres) API
 # Builder stage: use a pinned Rust toolchain image
-FROM rust:1.71.0-slim-bullseye AS builder
+FROM rust:1.91-bullseye AS builder
 
 # Install system packages required to build SQLx with Postgres
 RUN apt-get update \
@@ -14,8 +14,8 @@ WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 
-# Build in release mode
-RUN cargo build --release
+# Build in release mode the generator server
+RUN cargo build --release --bin generator_server
 
 # Runtime stage: minimal Debian with libpq for Postgres runtime
 FROM debian:12-slim
@@ -29,9 +29,9 @@ RUN apt-get update \
 RUN groupadd -r app && useradd -r -g app app
 WORKDIR /app
 
-# Copy binary from builder
-COPY --from=builder /app/target/release/rocket-forge /app/rocket-forge
-RUN chown app:app /app/rocket-forge
+# Copy generator_server binary from builder
+COPY --from=builder /app/target/release/generator_server /app/generator_server
+RUN chown app:app /app/generator_server
 
 USER app
 
@@ -39,5 +39,4 @@ USER app
 EXPOSE 8000
 
 # Default command
-CMD ["/app/rocket-forge"]
-
+CMD ["/app/generator_server"]

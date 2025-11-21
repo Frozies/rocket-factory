@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile for rocket-forge
 # Builder: use a pinned Rust toolchain
-FROM rust:1.72.0 as builder
+FROM rust:1.91-bullseye as builder
 
 # Create non-root user for build to reduce cache churn from root-owned files
 RUN useradd -m builder
@@ -9,10 +9,9 @@ WORKDIR /home/builder
 # Copy manifests first to cache dependencies
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
-COPY factories ./factories
 
-# Build release binary (use --locked for deterministic builds)
-RUN cargo build --release --locked --bin rocket-forge
+# Build release binary for the generator server
+RUN cargo build --release --bin generator_server
 
 # Runtime image: slim debian with libpq runtime
 FROM debian:bookworm-slim
@@ -27,11 +26,11 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# Copy the compiled binary from the builder
-COPY --from=builder /home/builder/target/release/rocket-forge /usr/local/bin/rocket-forge
+# Copy the compiled generator_server binary from the builder
+COPY --from=builder /home/builder/target/release/generator_server /usr/local/bin/generator_server
 
 # Ensure binary is executable
-RUN chmod +x /usr/local/bin/rocket-forge
+RUN chmod +x /usr/local/bin/generator_server
 
 # Drop privileges
 USER appuser
@@ -39,4 +38,4 @@ USER appuser
 # Default port
 EXPOSE 8000
 
-ENTRYPOINT ["/usr/local/bin/rocket-forge"]
+ENTRYPOINT ["/usr/local/bin/generator_server"]

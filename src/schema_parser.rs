@@ -29,8 +29,13 @@ struct RawModel {
 pub fn parse_schema_file(path: &Path) -> Result<Schema> {
     let contents = fs::read_to_string(path)
         .with_context(|| format!("Failed to read schema file {}", path.display()))?;
-    let raw: RawRoot = serde_yaml::from_str(&contents)
-        .with_context(|| format!("Failed to parse YAML in {}", path.display()))?;
+    parse_schema_str(&contents)
+}
+
+/// Parse a YAML string into Schema.
+pub fn parse_schema_str(contents: &str) -> Result<Schema> {
+    let raw: RawRoot = serde_yaml::from_str(contents)
+        .with_context(|| format!("Failed to parse YAML"))?;
 
     let mut models = Vec::new();
     for (model_name, raw_model) in raw.models {
