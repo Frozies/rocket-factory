@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CopilotDiffPersistence">
+    <option name="pendingDiffs">
+      <map>
+        <entry key="$PROJECT_DIR$/Dockerfile">
+          <value>
+            <PendingDiffInfo>
+              <option name="filePath" value="$PROJECT_DIR$/Dockerfile" />
+              <option name="originalContent" value="# Multi-stage Dockerfile for Rocket 0.5 + SQLx (Postgres) API&#10;# Builder stage: use a pinned Rust toolchain image&#10;FROM rust:1.91-bullseye AS builder&#10;&#10;# Install system packages required to build SQLx with Postgres&#10;RUN apt-get update \&#10;    &amp;&amp; apt-get install -y --no-install-recommends \&#10;       libpq-dev build-essential pkg-config libssl-dev ca-certificates \&#10;    &amp;&amp; rm -rf /var/lib/apt/lists/*&#10;&#10;WORKDIR /app&#10;&#10;# Cache cargo registry and build dependencies layer&#10;COPY Cargo.toml Cargo.lock ./&#10;COPY src ./src&#10;&#10;# Build in release mode the generator server&#10;RUN cargo build --release --bin generator_server&#10;&#10;# Runtime stage: minimal Debian with libpq for Postgres runtime&#10;FROM debian:12-slim&#10;&#10;# Install runtime dependencies&#10;RUN apt-get update \&#10;    &amp;&amp; apt-get install -y --no-install-recommends libpq5 ca-certificates \&#10;    &amp;&amp; rm -rf /var/lib/apt/lists/*&#10;&#10;# Create non-root user&#10;RUN groupadd -r app &amp;&amp; useradd -r -g app app&#10;WORKDIR /app&#10;&#10;# Copy generator_server binary from builder&#10;COPY --from=builder /app/target/release/generator_server /app/generator_server&#10;RUN chown app:app /app/generator_server&#10;&#10;USER app&#10;&#10;# Expose port used by the generated API&#10;EXPOSE 8000&#10;&#10;# Default command&#10;CMD [&quot;/app/generator_server&quot;]&#10;" />
+              <option name="updatedContent" value="# Multi-stage Dockerfile for Rocket 0.5 + SQLx (Postgres) API&#10;# Builder stage: use a pinned Rust toolchain image&#10;FROM rust:1.91-bullseye AS builder&#10;&#10;# Install system packages required to build SQLx with Postgres&#10;RUN apt-get update \&#10;    &amp;&amp; apt-get install -y --no-install-recommends \&#10;       libpq-dev build-essential pkg-config libssl-dev ca-certificates \&#10;    &amp;&amp; rm -rf /var/lib/apt/lists/*&#10;&#10;WORKDIR /app&#10;&#10;# Copy the generated sample service (used by integration test) into the build context&#10;COPY tmp/generated_test/Cargo.toml ./&#10;COPY tmp/generated_test/src ./src&#10;&#10;# Build the sample service binary (blogservice)&#10;RUN cargo build --release --bin blogservice&#10;&#10;# Runtime stage: minimal Debian with libpq for Postgres runtime&#10;FROM debian:12-slim&#10;&#10;# Install runtime dependencies&#10;RUN apt-get update \&#10;    &amp;&amp; apt-get install -y --no-install-recommends libpq5 ca-certificates \&#10;    &amp;&amp; rm -rf /var/lib/apt/lists/*&#10;&#10;# Create non-root user&#10;RUN groupadd -r app &amp;&amp; useradd -r -g app app&#10;WORKDIR /app&#10;&#10;# Copy built blogservice binary from builder&#10;COPY --from=builder /app/target/release/blogservice /app/blogservice&#10;RUN chown app:app /app/blogservice&#10;&#10;USER app&#10;&#10;# Expose port used by the generated API&#10;EXPOSE 8000&#10;&#10;# Default command: run the generated sample service which mounts /users and /posts&#10;CMD [&quot;/app/blogservice&quot;]" />
+            </PendingDiffInfo>
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+</project>

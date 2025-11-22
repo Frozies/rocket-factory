@@ -10,12 +10,12 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# Cache cargo registry and build dependencies layer
-COPY Cargo.toml Cargo.lock ./
-COPY src ./src
+# Copy the generated sample service (used by integration test) into the build context
+COPY tmp/generated_test/Cargo.toml ./
+COPY tmp/generated_test/src ./src
 
-# Build in release mode the generator server
-RUN cargo build --release --bin generator_server
+# Build the sample service binary (blogservice)
+RUN cargo build --release --bin blogservice
 
 # Runtime stage: minimal Debian with libpq for Postgres runtime
 FROM debian:12-slim
@@ -29,14 +29,14 @@ RUN apt-get update \
 RUN groupadd -r app && useradd -r -g app app
 WORKDIR /app
 
-# Copy generator_server binary from builder
-COPY --from=builder /app/target/release/generator_server /app/generator_server
-RUN chown app:app /app/generator_server
+# Copy built blogservice binary from builder
+COPY --from=builder /app/target/release/blogservice /app/blogservice
+RUN chown app:app /app/blogservice
 
 USER app
 
 # Expose port used by the generated API
 EXPOSE 8000
 
-# Default command
-CMD ["/app/generator_server"]
+# Default command: run the generated sample service which mounts /users and /posts
+CMD ["/app/blogservice"]
