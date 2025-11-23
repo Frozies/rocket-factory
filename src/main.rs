@@ -36,7 +36,7 @@ fn main() -> Result<()> {
 
     match cli.command {
         Commands::Generate { schema, out } => {
-            rocket_forge::run_generate(&schema, &out)?;
+            rocket_factory::run_generate(&schema, &out)?;
         }
     }
 

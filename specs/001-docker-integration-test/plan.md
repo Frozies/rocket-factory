@@ -34,18 +34,16 @@ All gates pass; no violations.
 
 - Multi-stage Dockerfile (FR-001):
   - Stage 1 (builder): Use a pinned Rust toolchain image (e.g., rust:1.76-bullseye) to build `rocket-forge` with cargo --locked --release. Use explicit cargo target-dir and clean build steps.
-  - Stage 2 (runtime): Use a minimal base (debian:bookworm-slim or gcr.io/distroless/cc) pinned by digest; copy the `rocket-forge` binary. Set ENTRYPOINT to `./rocket-forge` and expose 8000.
+  - Stage 2 (runtime): Use a minimal distroless base (pinned by digest) to minimize final image surface. Copy the `rocket-forge` binary into the runtime image, ensure any required CA certs are present, and set ENTRYPOINT to `./rocket-forge` and expose 8000.
 
 - docker-compose.yml (FR-002):
   - Services: `postgres` (image: postgres:15.4, pinned) and `api` (built from local Dockerfile).
   - Postgres envs: POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB must be overridable via environment variables or an `.env` file.
-  - `api` service maps container port 8000 to host using dynamic mapping (``ports: - "8000"`` with compose v2 dynamic assignment) and tests will discover mapped host port via `docker compose ps --format json` or `docker port`.
+  - `api` service maps container port 8000 to host using dynamic mapping and tests will discover mapped host port via `docker compose ps --format json` or `docker port`.
   - Use `depends_on` for compose but rely on active healthchecks in test harness for readiness.
 
 - `docker/init.sql` (FR-003):
-  - Enable pgcrypto: CREATE EXTENSION IF NOT EXISTS pgcrypto;
-  - CREATE TABLE users (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, created_at TIMESTAMP WITH TIME ZONE DEFAULT now());
-  - CREATE TABLE posts (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID REFERENCES users(id), title TEXT NOT NULL, body TEXT, created_at TIMESTAMP WITH TIME ZONE DEFAULT now());
+  - Enable pgcrypto and create `users` and `posts` tables as detailed in the spec. This static `init.sql` is applied by Postgres on first container startup and is the canonical DB initialization for the integration tests. It will also include SQL that creates an application role (example: `app_user`) with a password and grants it limited privileges for the `rocket-forge` API to use.
 
 - Integration test harness (FR-004): `tests/integration_docker.rs`
   - Generate a short unique id (timestamp+random hex) for COMPOSE_PROJECT_NAME and POSTGRES_DB (e.g., blog_service_ab12cd). Note: randomness limited to test runtime only and not applied to generated sources.
@@ -77,7 +75,7 @@ Total estimated: 11h
 
 ## CI Considerations
 
-- Runner: use docker-in-docker (DinD) or privileged runners with Docker engine available. Pin docker-compose plugin or use Docker Compose v2 binary from known source.
+- Runner: the CI will require self-hosted docker-capable runners (no DinD/host-socket assumptions). Document runner labels and any required capabilities in the workflow. Do not rely on privileged DinD setups in the example workflow.
 - Timeouts: Job timeout ~15m; test-level timeout 90s.
 - Artifacts: On failure, upload `target/integration-logs/<short-uid>/` and `docker-compose.yml`, `Dockerfile`, and `docker/init.sql` snapshots.
 
@@ -95,4 +93,4 @@ Total estimated: 11h
 
 ## Open Questions / Risks
 
-- Exact pinned runtime base image (distroless vs slim) — chosen `debian:bookworm-slim` by default; can change to distroless if necessary. (NEEDS CLARIFICATION if preferred)
+- Exact pinned runtime base image (distroless vs slim) — chosen to use a minimal distroless base by default for smaller image size and stricter runtime surface. If distroless is chosen, ensure required CA certs and minimal libc are present or copied from builder stage.

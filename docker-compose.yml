@@ -37,4 +37,4 @@ services:
 
 networks:
   default:
-    name: rocket_forge_test_net
+    name: rocket_factory_test_net

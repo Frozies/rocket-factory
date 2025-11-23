@@ -5,8 +5,8 @@ use std::io::Cursor;
 
 #[rocket::async_test]
 async fn test_generate_success() {
-    let config = rocket_forge::api::GeneratorConfig { max_body_bytes: 1_000_000, max_resources: 100 };
-    let rocket = rocket::build().manage(config).mount("/generator", rocket_forge::api::generator_routes());
+    let config = rocket_factory::api::GeneratorConfig { max_body_bytes: 1_000_000, max_resources: 100 };
+    let rocket = rocket::build().manage(config).mount("/generator", rocket_factory::api::generator_routes());
     let client = Client::untracked(rocket).await.expect("valid rocket");
 
     // Minimal valid schema
@@ -40,8 +40,8 @@ models:
 
 #[rocket::async_test]
 async fn test_oversized_body() {
-    let config = rocket_forge::api::GeneratorConfig { max_body_bytes: 10, max_resources: 100 };
-    let rocket = rocket::build().manage(config).mount("/generator", rocket_forge::api::generator_routes());
+    let config = rocket_factory::api::GeneratorConfig { max_body_bytes: 10, max_resources: 100 };
+    let rocket = rocket::build().manage(config).mount("/generator", rocket_factory::api::generator_routes());
     let client = Client::untracked(rocket).await.expect("valid rocket");
 
     let large = "x".repeat(100);
@@ -56,8 +56,8 @@ async fn test_oversized_body() {
 
 #[rocket::async_test]
 async fn test_invalid_schema() {
-    let config = rocket_forge::api::GeneratorConfig { max_body_bytes: 1_000_000, max_resources: 100 };
-    let rocket = rocket::build().manage(config).mount("/generator", rocket_forge::api::generator_routes());
+    let config = rocket_factory::api::GeneratorConfig { max_body_bytes: 1_000_000, max_resources: 100 };
+    let rocket = rocket::build().manage(config).mount("/generator", rocket_factory::api::generator_routes());
     let client = Client::untracked(rocket).await.expect("valid rocket");
 
     let yaml = "not a yaml: [";

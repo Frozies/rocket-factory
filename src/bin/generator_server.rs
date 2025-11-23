@@ -1,6 +1,5 @@
 use rocket::Config;
-
-use rocket_forge::api::{generator_routes, GeneratorConfig, health};
+use rocket_factory::api::{generator_routes, health, GeneratorConfig};
 
 #[rocket::main]
 async fn main() -> Result<(), rocket::Error> {
