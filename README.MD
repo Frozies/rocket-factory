@@ -1,5 +1,7 @@
 # 🚀 rocket-factory
 
+## STILL UNDER CONSTRUCTION
+
 A modular Rust code generation engine that converts real PostgreSQL schema files into complete, memory safe, Axum based API services.
 
 rocket-factory ingests a PostgreSQL schema dump, parses it, converts it into a unified Intermediate Representation (IR), and then generates fully typed Rust code for models, routes, database layers, and a complete project structure. The goal is to eliminate boilerplate, remove hand-written glue code, and upgrade existing DB-centric API designs into modern, safe, high performance Rust infrastructure with minimal effort.
